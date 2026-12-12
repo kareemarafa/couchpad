@@ -20,6 +20,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         model.onTrackpadRequested = { [weak self] in self?.startTrackpad() }
         model.onPreferencesChanged = { [weak self] in self?.applyPopoverBehavior() }
         applyShortcuts()
+        // `--show-remote`: open the remote right away (handy for screenshots and demos).
+        if CommandLine.arguments.contains("--show-remote") {
+            // Stays open until the icon is clicked: an app opened in the background isn't
+            // active, so a transient popover would close straight away.
+            popover.behavior = .applicationDefined
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.showPopover() }
+        }
         // Pairing happens in the popover, even when started from Settings.
         pairingWatch = model.$pairing
             .map { $0 != nil }
@@ -96,6 +103,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// "Hide Automatically": close on an outside click, or stay until the icon is clicked again.
     private func applyPopoverBehavior() {
         popover.behavior = model.preferences.hideAutomatically ? .transient : .applicationDefined
+    }
+
+    /// Back to the user's "Hide Automatically" choice after a `--show-remote` launch.
+    func popoverDidClose(_ notification: Notification) {
+        applyPopoverBehavior()
     }
 
     func showPopover() {
