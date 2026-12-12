@@ -1,0 +1,8 @@
+.build/
+build/
+*.app
+__pycache__/
+.DS_Store
+.swiftpm/
+*.pyc
+.pytest_cache/
